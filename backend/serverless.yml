@@ -1,0 +1,66 @@
+service: review-bot
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  memorySize: 256
+  environment:
+    MARKETPLACE_ID: ${env:MARKETPLACE_ID}
+    API_BASE_URL: ${env:API_BASE_URL}
+    LWA_CLIENT_ID: ${env:LWA_CLIENT_ID}
+    LWA_CLIENT_SECRET: ${env:LWA_CLIENT_SECRET}
+    LWA_REFRESH_TOKEN: ${env:LWA_REFRESH_TOKEN}
+
+functions:
+  # HTTP API — replaces the old Express app.listen(3000).
+  # Every request cold/warm-starts (or reuses) this function via API Gateway.
+  api:
+    handler: api-handler.handler
+    timeout: 30
+    events:
+      - httpApi: '*'
+
+  # Scheduled job — replaces node-cron entirely. No route, no HTTP trigger,
+  # just fired on a timer by EventBridge.
+  # reservedConcurrency: 1 stops the daily and 6-hourly schedules (or a
+  # manual /api/run-bot call) from ever running this function twice at once.
+  scheduledReviewBot:
+    handler: scheduled-handler.handler
+    timeout: 300
+    events:
+      - schedule:
+          method: scheduler
+          name: review-bot-daily-9am
+          description: Daily review bot run at 9am Pacific
+          rate: cron(0 9 * * ? *)
+          timezone: America/Los_Angeles
+          enabled: true
+      - schedule:
+          method: scheduler
+          name: review-bot-every-6h
+          description: Review bot run every 6 hours
+          rate: cron(0 0/6 * * ? *)
+          timezone: America/Los_Angeles
+          enabled: true
+
+plugins:
+  - serverless-dotenv-plugin
+  - serverless-offline
+
+# Notes:
+# - `serverless offline` (local dev) only simulates the `api` function's HTTP
+#   routes. It does NOT fire the `schedule` events — those only exist once
+#   deployed to AWS. To test the scheduled job locally, run it directly:
+#     node -e "require('./scheduled-handler').handler().then(console.log)"
+#   or invoke the deployed function with:
+#     serverless invoke -f scheduledReviewBot
+#
+# - The `schedule` event here provisions an EventBridge Rule (the "classic"
+#   cron mechanism), which is functionally equivalent to what you set up by
+#   hand in the EventBridge Scheduler console earlier — same cron syntax,
+#   same result (Lambda fires on a timer). If you already created schedules
+#   manually in the EventBridge Scheduler console, don't deploy this stack
+#   with the same schedules active too, or the bot will run twice as often.

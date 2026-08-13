@@ -1,0 +1,24 @@
+{
+  "name": "review-bot",
+  "version": "1.0.0",
+  "description": "Amazon SP-API review request bot — Express API + scheduled Lambda job",
+  "main": "api-handler.js",
+  "scripts": {
+    "offline": "serverless offline",
+    "deploy": "serverless deploy",
+    "invoke:bot": "serverless invoke -f scheduledReviewBot",
+    "invoke:bot:local": "node -e \"require('./scheduled-handler').handler().then(r => console.log(JSON.stringify(r, null, 2)))\""
+  },
+  "dependencies": {
+    "axios": "^1.7.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "serverless-http": "^3.2.0"
+  },
+  "devDependencies": {
+    "serverless": "^3.38.0",
+    "serverless-dotenv-plugin": "^6.0.0",
+    "serverless-offline": "^13.6.0"
+  }
+}

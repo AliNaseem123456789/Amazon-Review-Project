@@ -2,6 +2,10 @@ service: review-bot
 
 frameworkVersion: '3'
 
+# Native v3 .env loading. Must be here (not serverless-dotenv-plugin):
+# v3 resolves ${env:...} BEFORE plugins load, so the plugin is too late.
+useDotenv: true
+
 provider:
   name: aws
   runtime: nodejs20.x
@@ -47,7 +51,6 @@ functions:
           enabled: true
 
 plugins:
-  - serverless-dotenv-plugin
   - serverless-offline
 
 # Notes:

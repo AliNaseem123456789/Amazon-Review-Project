@@ -11,3 +11,4 @@ frontend/build/
 .a.txt
 # OS files
 .DS_Store
+.serverless/
